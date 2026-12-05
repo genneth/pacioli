@@ -230,5 +230,5 @@ working pipeline.
 
 ## Repository backup
 
-Push committed branches and tags to the private GitHub remote `backup`
-(`genneth/pacioli-backup`). The `origin` remote publishes to the public project.
+Use the owner-approved public GitHub origin `genneth/pacioli` for published
+project history. Verify the branch and tag IDs there after pushing.
