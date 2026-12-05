@@ -227,3 +227,8 @@ truth.
 
 **`skills/onboarding/SKILL.md`** — first-time setup, from a fresh clone to a
 working pipeline.
+
+## Repository backup
+
+Push committed branches and tags to the private GitHub remote `backup`
+(`genneth/pacioli-backup`). The `origin` remote publishes to the public project.
