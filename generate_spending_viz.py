@@ -2,7 +2,7 @@ import plotly.express as px
 import polars as pl
 from polars import col as C
 
-from cli_common import ENRICHED_CSV
+from pacioli_paths import ENRICHED_CSV, SPENDING_HTML
 
 
 def main():
@@ -77,9 +77,9 @@ def main():
             fig.add_trace(trace)
 
     # Save to HTML
-    fig.write_html("spending_viz.html")
+    fig.write_html(SPENDING_HTML)
 
-    print("Visualization saved to spending_viz.html")
+    print(f"Visualization saved to {SPENDING_HTML}")
 
 
 if __name__ == "__main__":

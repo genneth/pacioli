@@ -9,10 +9,12 @@ wheels/
 # Virtual environments
 .venv
 
-# secrets! managed w/ dotenv
+# Private ledger, label history and credentials
 .env
-
-# pacoli specific secrets
+/ledger/
+/.labels.git/
+.aws/
+.codex/
 token.json
 pii_patterns.json
 raw/

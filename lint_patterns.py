@@ -70,7 +70,7 @@ def main():
     low_utility = df.filter((C.hits > 0) & (C.hits <= 3))
     if not low_utility.is_empty():
         print(f"[HINT] Found {len(low_utility)} patterns matching 3 or fewer transactions.")
-        print("Consider moving these to 'data/manual_assignments.json' if they are unlikely to recur:")
+        print("Consider moving these to 'ledger/labels/manual_assignments.json' if they are unlikely to recur:")
         for row in low_utility.sort("hits", "category").to_dicts():
             print(f"  - ({row['hits']} hits) {row['category']:<25} | {row['pattern']} (ID: {row['sample_id']})")
         print()

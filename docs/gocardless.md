@@ -1,7 +1,7 @@
 # GoCardless Bank Account Data
 
 How this project talks to the GoCardless Bank Account Data API (formerly
-Nordigen), and how to inspect and repair the connections that feed `raw/`.
+Nordigen), and how to inspect and repair the connections that feed `ledger/raw/`.
 
 ## Explanation
 
@@ -128,7 +128,7 @@ These are enforced by the API and are not obvious from the endpoint reference:
 - `GET .../reconfirm/` returns `404` until a reconfirmation has been created. A
   `404` there is normal and does not mean reconfirmation is unavailable.
 - Account IDs survive re-authorisation. Remaking a connection returns the same
-  account IDs, so `raw/` needs no remapping.
+  account IDs, so `ledger/raw/` needs no remapping.
 
 ### Errors worth recognising
 
@@ -146,8 +146,8 @@ These are enforced by the API and are not obvious from the endpoint reference:
 ### Discover which accounts exist
 
 The requisitions endpoint is the single answer to "what is connected". Every
-account in `raw/` should appear here, and nothing here should be missing from
-`raw/`.
+account in `ledger/raw/` should appear here, and nothing here should be missing from
+`ledger/raw/`.
 
 ```python
 from go_cardless_client import Client
@@ -182,7 +182,7 @@ connected" and "is anything about to lapse":
 
 ```
 3 connection(s) in use
-  NATIONWIDE_NAIAGB21       LN  accounts=2  reconfirmable, access 730d  reconfirm by 2026-12-12 (89d)
+  EXAMPLE_BANK_GB       LN  accounts=2  reconfirmable, access 730d  reconfirm by 2026-12-12 (89d)
 ```
 
 An agreement created without the reconfirmation flag is labelled
@@ -194,7 +194,7 @@ To spot a dormant account, compare the newest file per account against the
 newest overall:
 
 ```bash
-for d in raw/*/; do printf '%s %s\n' "$(ls "$d" | tail -1)" "$(basename "$d")"; done | sort
+for d in ledger/raw/*/; do printf '%s %s\n' "$(ls "$d" | tail -1)" "$(basename "$d")"; done | sort
 ```
 
 An account whose latest file is months behind the others is dormant, not broken.

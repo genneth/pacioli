@@ -68,7 +68,7 @@ def main():
         print(summary.head(20))
     
     print("\n[TIP] Pick a candidate, test a regex with 'uv run test_pattern.py',")
-    print("then add it to data/patterns.json and run 'uv run cleanup_cache.py'.")
+    print("then add it to ledger/labels/patterns.json and run 'uv run cleanup_cache.py'.")
 
 if __name__ == "__main__":
     main()

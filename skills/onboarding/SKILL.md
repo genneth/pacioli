@@ -25,11 +25,14 @@ Before starting, check what already exists and skip completed phases:
 |-------|---------------------|
 | `.env` with all 3 keys | Phase 3 |
 | `token.json` + authorized requisitions | Phase 4 |
-| `raw/` with JSON files | Phase 5 |
-| `data/patterns.json` with category keys | Phase 6 |
-| `data/ai_instructions.md` | Phase 7 |
+| `ledger/raw/` with JSON files | Phase 5 |
+| `ledger/labels/patterns.json` with category keys | Phase 6 |
+| `ledger/labels/ai_instructions.md` | Phase 7 |
 
-Run these checks at the start of every onboarding session.
+Before skipping phases, check for an old top-level `raw/` or `data/`. If either
+exists, follow the [upgrade procedure](../../README.md#upgrade-an-existing-checkout).
+Once dependencies are available, run `uv run setup_ledger.py` to create or
+check the ledger even when resuming with credentials already in place.
 
 ---
 
@@ -43,7 +46,7 @@ Confirm the environment can run the project.
    `winget install astral-sh.uv` on Windows)
 2. Run `uv sync` to install dependencies from `pyproject.toml`
 3. Verify: `uv run python -c "import polars; import requests; print('OK')"`
-4. Create `raw/` and `data/` directories if they don't exist
+4. Run `uv run setup_ledger.py`. Verify that `git -C ledger/labels status` shows a separate, empty repository on a new installation.
 
 ---
 
@@ -143,14 +146,14 @@ Check that status is `LN` (Linked) and `accounts` is non-empty. If still `CR`
 ## Phase 4: First Sync
 
 `update_transactions.py` only fetches new data for accounts that **already have
-history** in `raw/`. Brand-new accounts (just linked in Phase 3) are invisible to
+history** in `ledger/raw/`. Brand-new accounts (just linked in Phase 3) are invisible to
 it. You must bootstrap them first.
 
 ### 4a. Bootstrap new accounts
 
 For each account ID discovered from the requisitions in Phase 3:
 
-1. Create the directory: `raw/<account_id>/`
+1. Create the directory: `ledger/raw/<account_id>/`
 2. Fetch the initial history directly via the client:
    ```python
    from datetime import date, timedelta
@@ -160,10 +163,10 @@ For each account ID discovered from the requisitions in Phase 3:
    dump = client.get(f"accounts/{account_id}/transactions/",
                      {"date_from": start, "date_to": yesterday})
    ```
-3. Write the response to `raw/<account_id>/<yesterday>.json`
+3. Write the response to `ledger/raw/<account_id>/<yesterday>.json`
 4. Report the transaction count and date range
 
-This is a one-time step. Once the account has at least one file in `raw/`,
+This is a one-time step. Once the account has at least one file in `ledger/raw/`,
 `update_transactions.py` takes over for all future syncs.
 
 ### 4b. Verify and enrich
@@ -210,22 +213,26 @@ Iterate until the user is satisfied.
 
 ### 5c. Scaffold data files
 
-Create `data/patterns.json` with the agreed categories as keys, each mapping to
+Create `ledger/labels/patterns.json` with the agreed categories as keys, each mapping to
 an empty list. This establishes the master category set. Also create empty
-`data/manual_assignments.json` (`{}`) and `data/llm_cache.json` (`{}`).
+`ledger/labels/manual_assignments.json` (`{}`) and `ledger/labels/llm_cache.json` (`{}`).
 
-Then initialize `data/` as its own **private git repository**
-(`git -C data init && git -C data add -A && git -C data commit -m "initial"`).
-The directory is gitignored from the main repo, so this local-only history is
-the sole backup of the curated labelling data — commit it after every
-significant labelling session.
+Snapshot the new files in the private repository created by setup.
+
+```bash
+git -C ledger/labels add patterns.json manual_assignments.json llm_cache.json
+git -C ledger/labels commit -m "Initial categories"
+```
+
+Keep the private history in `.labels.git/` outside the ledger. Commit the
+finished labelling work and heuristics there using the ops snapshot step.
 
 ### 5d. First-pass labelling
 
 Now that categories exist, do an initial pass. Focus on the **Pareto wins**:
 
 1. **High-frequency merchants** — identify the top 20-30 by occurrence. For each,
-   create a regex pattern directly in `data/patterns.json` (these are the "big
+   create a regex pattern directly in `ledger/labels/patterns.json` (these are the "big
    wins" that might cover 70-80% of transactions). Validate each with
    `uv run test_pattern.py "REGEX"` before adding.
 2. **Long tail** — for less frequent merchants, batch-label into the AI cache
@@ -243,7 +250,7 @@ After labelling: `uv run enrich_transactions.py` to verify progress.
 This comes AFTER labelling — by now the agent has seen the user's real spending
 patterns and can ask informed, specific questions rather than abstract ones.
 
-Write `data/ai_instructions.md` based on the user's answers. Cover these topics:
+Write `ledger/labels/ai_instructions.md` based on the user's answers. Cover these topics:
 
 1. **Work schedule & location** — standard hours? office location? (Helps
    distinguish work-area lunches from weekend dining.)
@@ -280,6 +287,6 @@ Write `data/ai_instructions.md` based on the user's answers. Cover these topics:
 - **Never silently swallow errors.** Report every failure with what happened and
   what the user can do about it.
 - **Privacy** — transaction data is personal. Don't echo back unnecessary detail.
-  `data/`, `raw/`, and `*.csv` are gitignored. Never commit them.
+  Keep `ledger/` and `.labels.git/` out of the public repository.
 - **Idempotent** — every phase checks existing state first. Safe to restart
   mid-onboarding.

@@ -1,7 +1,7 @@
 """
 Safe Transaction Log Updater
 
-This script downloads new transactions and appends them to the 'raw/' directory as
+This script downloads new transactions and appends them to the 'ledger/raw/' directory as
 immutable daily JSON files.
 
 Safety & Idempotency Principles:
@@ -21,9 +21,9 @@ Safety & Idempotency Principles:
 import datetime
 import json
 import logging
-import os
 
 from go_cardless_client import Client
+from pacioli_paths import RAW_DIR
 from transaction_loader import get_latest_booking_dates
 
 
@@ -32,12 +32,8 @@ def main():
         level=logging.INFO, format="%(asctime)s %(levelname)8s %(message)s"
     )
 
-    # initialize the client, hopefully fully authenticated + working
-    client = Client()
-
-    # existing data
     max_dates = get_latest_booking_dates()
-
+    client = Client()
     yesterday = datetime.date.today() - datetime.timedelta(days=1)
 
     # THIS IS THE DELICATE BIT: doing this wrong could overwrite the existing data
@@ -48,7 +44,7 @@ def main():
 
         yesterday_str = yesterday.strftime("%Y-%m-%d")
         max_date_str = max_date.strftime("%Y-%m-%d")
-        file_path = "raw/" + account + "/" + yesterday_str + ".json"
+        file_path = RAW_DIR / account / f"{yesterday_str}.json"
         try:
             # Use exclusive creation mode ("x") to ensure we never overwrite existing data.
             # This makes the script idempotent and safe to re-run if it fails mid-process.
@@ -84,8 +80,7 @@ def main():
             # If ANY error occurs (network, disk full, invalid JSON), we must delete the
             # file. Otherwise, we leave a 0-byte or partial 'zombie' file that blocks
             # future runs (due to 'x' mode).
-            if os.path.exists(file_path):
-                os.remove(file_path)
+            file_path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

@@ -6,6 +6,8 @@ import polars as pl
 import requests
 from polars import col as C
 
+from pacioli_paths import ENV_FILE, TOKEN_FILE
+
 
 class Client:
     """
@@ -19,11 +21,11 @@ class Client:
     """
 
     _base_url = "https://bankaccountdata.gocardless.com/api/v2/"
-    _token_file = "token.json"
+    _token_file = TOKEN_FILE
 
     def __init__(self):
-        self._secret_id = dotenv.get_key(".env", "GOCARDLESS_SECRET_ID")
-        self._secret_key = dotenv.get_key(".env", "GOCARDLESS_SECRET_KEY")
+        self._secret_id = dotenv.get_key(str(ENV_FILE), "GOCARDLESS_SECRET_ID")
+        self._secret_key = dotenv.get_key(str(ENV_FILE), "GOCARDLESS_SECRET_KEY")
         self.token: dict[str, str] | None = None
         if not (self.try_load_token() or self.try_get_new_token()):
             raise Exception("Failed to load token or to get a new token")

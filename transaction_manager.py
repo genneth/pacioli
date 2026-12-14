@@ -4,17 +4,17 @@ import os
 import re
 from dataclasses import asdict
 from datetime import time
+from pathlib import Path
 from typing import Any, Literal
 
 import polars as pl
 from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
+from pacioli_paths import ENV_FILE, LABELS_DIR, require_ledger
 from transaction_loader import Transaction
 
-load_dotenv()
-
-DATA_DIR = "data"
+load_dotenv(ENV_FILE)
 
 # The resolution hierarchy, highest priority first. Cheap deterministic rules always
 # win over expensive probabilistic ones. This tuple is the single source of truth:
@@ -81,7 +81,9 @@ def _dump_json_atomic(path: str, obj: Any) -> None:
 
 
 class TransactionManager:
-    def __init__(self, data_dir: str = DATA_DIR):
+    def __init__(self, data_dir: str | Path = LABELS_DIR):
+        if Path(data_dir) == LABELS_DIR:
+            require_ledger()
         self.data_dir = data_dir
         self.manual_assignments_file = os.path.join(
             self.data_dir, "manual_assignments.json"

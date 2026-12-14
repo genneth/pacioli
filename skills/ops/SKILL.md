@@ -38,6 +38,12 @@ at the bottom of that stack and, over time, promoting confident decisions upward
 
 ---
 
+## Before the first pass
+
+Run `uv run setup_ledger.py` to check the layout. For a checkout with
+top-level `raw/` or `data/`, follow the [upgrade procedure](../../README.md#upgrade-an-existing-checkout)
+before running the pipeline.
+
 ## Primary Workflow: Categorize Transactions
 
 This is the core of the skill — everything else supports it.
@@ -70,11 +76,11 @@ re-evaluating earlier decisions you're not confident in).
 
 Before labelling anything:
 
-1. **Read `data/ai_instructions.md`** — it contains personal context and
+1. **Read `ledger/labels/ai_instructions.md`** — it contains personal context and
    heuristics that override general knowledge. Follow it exactly.
-2. **Grep, don't read** — for each merchant, grep `data/patterns.json` and
-   `data/llm_cache.json` for similar names. Follow existing precedent. Don't
-   bulk-read these files (they're large and contain PII).
+2. **Grep, don't read** — for each merchant, search `patterns.json`,
+   `manual_assignments.json` and `llm_cache.json` under `ledger/labels/` for
+   similar names. Follow existing precedent. These files contain personal data.
 3. **Confirm categories** — run `uv run list_categories.py` if unsure. Only use
    categories from this closed set.
 
@@ -93,7 +99,7 @@ For each transaction, follow this resolution order:
    previously labelled, follow that precedent unless there's a good reason to
    differ (e.g., the original was wrong).
 3. **Context clues** — use surrounding transactions, time of day, amount, and
-   the heuristics from `data/ai_instructions.md` to classify.
+   the heuristics from `ledger/labels/ai_instructions.md` to classify.
 4. **External Verification** — Use whatever web search or browsing/maps tools
    your harness provides to identify the business or confirm its nature (e.g.,
    "Is X a sit-down restaurant or a takeaway?"). **Perform this check whenever
@@ -116,7 +122,7 @@ When in doubt, use the AI Cache. It's the cheapest decision to make and to undo.
 
 Write all decisions to a temp JSON file and persist in one shot. Put the file in
 a **private scratch location** (your session scratchpad if the harness provides
-one, else a gitignored path like `downloads/`) — never world-readable `/tmp`,
+one, else the top-level `downloads/` outside `ledger/`) — never world-readable `/tmp`,
 since the file contains real merchant/spending data:
 
 ```bash
@@ -132,7 +138,7 @@ The batch file is a **JSON array of objects** (not a dictionary):
 
 - **UTF-8 encoding** — essential for accented merchant names.
 - **Entity-first naming** — `name` must be a specific entity, never a category
-  grouping. See `data/ai_instructions.md` for the naming philosophy.
+  grouping. See `ledger/labels/ai_instructions.md` for the naming philosophy.
 - **Delete the temp file** after a successful run.
 
 ### 6. Verify
@@ -219,7 +225,7 @@ This is conservative by design — only promote when the evidence is clear.
 2. Confirm with user: "X has appeared N times as 'Category'. Create a pattern?"
 3. `uv run test_pattern.py "REGEX"` — verify it catches the right transactions
    and *only* those transactions (check for overlaps with existing patterns)
-4. Add to `data/patterns.json` under the correct category key. Entries are
+4. Add to `ledger/labels/patterns.json` under the correct category key. Entries are
    schema-validated at load time — a typo'd key, bad regex, or malformed
    constraint fails loudly on the next run; fix the entry, don't work around it.
 5. `uv run cleanup_cache.py` — removes now-redundant cache entries
@@ -239,8 +245,9 @@ This is conservative by design — only promote when the evidence is clear.
 uv run generate_spending_viz.py
 ```
 
-Requires a recent `enriched_transactions.csv`. Run `enrich_transactions.py` first
-if the CSV is stale.
+Reads `ledger/reports/enriched_transactions.csv` and writes
+`ledger/reports/spending_viz.html`. Run `uv run enrich_transactions.py`
+first if the CSV is stale.
 
 ---
 
@@ -258,7 +265,7 @@ aren't needed (e.g., skip sync if data is fresh, skip viz if not requested):
 4. **Cleanup**: `uv run cleanup_cache.py`
 5. **Re-enrich**: `uv run enrich_transactions.py` (incorporate new labels)
 6. **Visualize**: `uv run generate_spending_viz.py`
-7. **Snapshot**: `git -C data add -A && git -C data commit -m "daily pass"`
+7. **Snapshot**: `git -C ledger/labels add -A -- . && git -C ledger/labels commit -m "daily pass"`
    (skip if nothing changed)
 
 ---
@@ -266,11 +273,11 @@ aren't needed (e.g., skip sync if data is fresh, skip viz if not requested):
 ## Standing Rules
 
 - **Never silently swallow errors or warnings** from command output.
-- **Categories are closed** — only those in `data/patterns.json` keys are valid.
-- **Privacy** — never bulk-read `data/` or `raw/` files. Grep for specific terms.
-  Never commit anything from `data/`, `raw/`, or `*.csv` to the *main* repo.
-- **Backup** — `data/` is its own private, local-only git repository (invisible
-  to the main repo). Commit it after labelling sessions; its history is the only
-  backup of the curated patterns and cache.
+- **Categories are closed** — only those in `ledger/labels/patterns.json` keys are valid.
+- **Privacy** — never bulk-read `ledger/labels/` or `ledger/raw/` files. Grep for specific terms.
+  Keep all of `ledger/` and `.labels.git/` out of the public repository.
+- **Backup** — `ledger/labels/` is its own private, local-only Git repository.
+  Its history lives in `.labels.git/` outside the ledger. Snapshot labels after
+  each labelling session.
 - **Disjoint patterns** — all regex patterns must be mutually exclusive. Use
   amount/time/day constraints to disambiguate broad patterns from specific ones.

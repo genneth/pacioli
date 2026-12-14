@@ -4,7 +4,8 @@ from dataclasses import asdict
 import polars as pl
 from polars import col as C
 
-from cli_common import ALL_TRANSACTIONS_CSV, ENRICHED_CSV, load_enriched, setup_logging
+from cli_common import load_enriched, setup_logging
+from pacioli_paths import ALL_TRANSACTIONS_CSV, ENRICHED_CSV
 
 
 def main():

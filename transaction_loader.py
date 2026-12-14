@@ -3,7 +3,10 @@ import logging
 import os
 from dataclasses import dataclass
 from datetime import date, datetime, time
+from pathlib import Path
 from typing import Any
+
+from pacioli_paths import RAW_DIR, require_ledger
 
 
 @dataclass
@@ -23,9 +26,9 @@ class Transaction:
     unmapped: str = "{}"  # JSON string of the original raw data excluding mapped fields
 
 
-def load_transactions(data_dir: str = "raw") -> list[Transaction]:
+def load_transactions(data_dir: str | Path = RAW_DIR) -> list[Transaction]:
     """
-    Reads, deduplicates, and flattens transaction data from the 'raw' directory.
+    Reads, deduplicates, and flattens transaction data from the raw transaction directory.
 
     Returns:
         A list of unique Transaction objects.
@@ -37,7 +40,7 @@ def load_transactions(data_dir: str = "raw") -> list[Transaction]:
     return txs
 
 
-def get_latest_booking_dates(data_dir: str = "raw") -> dict[str, date]:
+def get_latest_booking_dates(data_dir: str | Path = RAW_DIR) -> dict[str, date]:
     """
     Returns the latest booking date for each account.
     Safe and robust: ensures all considered transactions have valid dates.
@@ -52,9 +55,11 @@ def get_latest_booking_dates(data_dir: str = "raw") -> dict[str, date]:
     }
 
 
-def _load_raw_json_files(data_dir: str) -> dict[str, list[dict]]:
+def _load_raw_json_files(data_dir: str | Path) -> dict[str, list[dict]]:
     raw_dumps: dict[str, list[dict]] = {}
 
+    if Path(data_dir) == RAW_DIR:
+        require_ledger()
     if not os.path.exists(data_dir):
         return raw_dumps
 
