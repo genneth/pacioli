@@ -34,7 +34,7 @@ def select_current_connections(requisitions, agreements):
     installation still shows what it is waiting to have authorised.
     """
     by_id = {agr["id"]: agr for agr in agreements}
-    current = {}
+    current: dict[str, dict] = {}
     for req in requisitions:
         institution = req["institution_id"]
         if institution not in current or _current_rank(req) > _current_rank(current[institution]):
@@ -95,7 +95,7 @@ def select_stale_requisitions(requisitions):
     live requisition has been superseded by a remake. Everything else has
     expired or been replaced.
     """
-    by_institution = {}
+    by_institution: dict[str, list[dict]] = {}
     for req in requisitions:
         by_institution.setdefault(req["institution_id"], []).append(req)
 

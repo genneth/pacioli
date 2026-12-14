@@ -40,7 +40,7 @@ def select_expired_institutions(requisitions):
     A pending requisition is left alone. It is waiting on the end user, not
     broken, and acting on it would leave two authorisation links in flight.
     """
-    latest = {}
+    latest: dict[str, dict] = {}
     for req in requisitions:
         inst_id = req["institution_id"]
         if inst_id not in latest or req.get("created", "") > latest[inst_id].get(
